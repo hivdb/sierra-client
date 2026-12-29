@@ -160,6 +160,28 @@ def test_fasta_no_sharding_with_query(run, tmp_path):
     assert len(json.loads(text)) == 5
 
 
+def test_fasta_to_console(sierra, tmp_path):
+    (tmp_path / 'in.fasta').write_text(FASTA)
+    for options in ([], ['-o', '-'], ['--no-sharding']):
+        result = subprocess.run(
+            [sys.executable, '-m', 'sierrapy.cmds', '--url', sierra.url,
+             'fasta', 'in.fasta', '--sharding', '2', *options],
+            cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            universal_newlines=True)
+        # the progress bar goes to stderr, so stdout is valid JSON
+        assert [seq['inputSequence']['header']
+                for seq in json.loads(result.stdout)] == [
+                    'seq0', 'seq1', 'seq2', 'seq3', 'seq4']
+    assert [path.name for path in tmp_path.iterdir()] == ['in.fasta']
+
+
+def test_fasta_output_without_extension(run, tmp_path):
+    (tmp_path / 'in.fasta').write_text(FASTA)
+    run('fasta', 'in.fasta', '-o', 'result')
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        'in.fasta', 'result.0.json']
+
+
 def test_fasta_folder(run, tmp_path):
     folder = tmp_path / 'folder'
     folder.mkdir()
@@ -193,6 +215,14 @@ def test_patterns(sierra, run, tmp_path):
         'patternNames': ['set1', 'PR:L24I,PR:M46L;PR:I54V PR:V82A', 'set3']
     }]
     assert len(load(tmp_path / 'out.0.json')) == 3
+
+
+def test_patterns_to_console(run, tmp_path):
+    (tmp_path / 'in.txt').write_text(PATTERNS)
+    (tmp_path / 'query.gql').write_text('name')
+    result = run('patterns', 'in.txt', '-q', 'query.gql', '--ugly')
+    assert '{"name": "set1"}, ' in result.output
+    assert [path.name for path in tmp_path.glob('*json')] == []
 
 
 def test_patterns_options(run, tmp_path):

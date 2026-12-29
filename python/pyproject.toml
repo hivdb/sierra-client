@@ -40,6 +40,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/hivdb/sierra-client/tree/master/python"
+Changelog = "https://github.com/hivdb/sierra-client/blob/master/python/CHANGELOG.md"
 
 [project.scripts]
 sierrapy = "sierrapy.cmds:main"

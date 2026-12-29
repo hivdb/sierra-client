@@ -1,12 +1,10 @@
 import os
 import re
-import json
 import math
 import tqdm  # type: ignore
 import click  # type: ignore
 from itertools import chain
 from typing import Dict, TextIO, Any, Tuple, Iterator
-from more_itertools import chunked
 
 from .. import fastareader, viruses
 from ..sierraclient import SierraClient
@@ -14,6 +12,7 @@ from ..common_types import Sequence
 
 from .cli import cli
 from .options import url_option, virus_option
+from .output import dump_results
 
 FASTA_PATTERN = re.compile(r'\.fa(?:s(?:ta)?)?$', re.I)
 
@@ -44,7 +43,8 @@ def iter_fasta_files(
                     'on `SequenceAnalysis`.'))
 @click.option('-o', '--output', default='-',
               type=click.Path(dir_okay=False),
-              help='File path to store the JSON result.')
+              help=('File path to store the JSON result. '
+                    'By default the result is printed to the console.'))
 @click.option('--sharding', type=int, default=100,
               help='Save JSON result files per n sequences.')
 @click.option('--no-sharding', is_flag=True,
@@ -78,7 +78,6 @@ def fasta(
     Run alignment, drug resistance and other analysis for one or more
     FASTA-format files contained DNA sequences.
     """
-    ext: str
     query_text: str
     client: SierraClient = SierraClient(url)
     client.toggle_progress(False)
@@ -104,15 +103,10 @@ def fasta(
         total=total,
         initial=skip
     )
-    if no_sharding:
-        with open(output, 'w') as fp:
-            json.dump(list(result), fp, indent=None if ugly else 2)
-    else:
-        output, ext = os.path.splitext(output)
-        if not ext:
-            ext = 'json'
-        for idx, partial in enumerate(chunked(result, sharding)):
-            with open('{}.{}{}'.format(
-                output, idx + idx_offset, ext
-            ), 'w') as fp:
-                json.dump(partial, fp, indent=None if ugly else 2)
+    dump_results(
+        result,
+        output,
+        sharding=None if no_sharding else sharding,
+        idx_offset=idx_offset,
+        ugly=ugly
+    )
