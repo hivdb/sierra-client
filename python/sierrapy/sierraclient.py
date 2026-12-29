@@ -15,9 +15,13 @@ from typing import (
 from more_itertools import chunked
 
 from tqdm import tqdm  # type: ignore
-from gql import gql, Client
+from gql import gql, Client, GraphQLRequest
+from gql.transport.exceptions import TransportConnectionFailed
 from gql.transport.requests import RequestsHTTPTransport
-from requests.exceptions import HTTPError  # type: ignore
+from requests.exceptions import (  # type: ignore
+    HTTPError,
+    RequestException
+)
 from graphql.language.ast import DocumentNode as gqlDocument
 
 from .common_types import Sequence, SeqReads, ServerVer
@@ -57,18 +61,25 @@ class SierraClient:
             }
             self._client = Client(
                 transport=transport,
-                fetch_schema_from_transport=True)
+                fetch_schema_from_transport=True,
+                # Not every Sierra server knows this introspection argument
+                introspection_args={'input_value_deprecation': False})
         return self._client
 
     def execute(
         self,
-        document: gqlDocument,
+        document: Union[gqlDocument, GraphQLRequest],
         variable_values: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         try:
             result: Dict[str, Any] = self.client.execute(
-                document, variable_values=variable_values)
+                GraphQLRequest(document, variable_values=variable_values))
             return result
+        except TransportConnectionFailed as e:
+            # gql 4 wraps the exceptions of requests, raise the original one
+            if isinstance(e.__cause__, RequestException):
+                raise e.__cause__
+            raise
         except HTTPError as e:
             print(e.response.text)
             errors = [

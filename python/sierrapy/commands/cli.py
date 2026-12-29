@@ -1,12 +1,24 @@
 import click  # type: ignore
+from typing import List
 
 from .. import viruses
 from ..sierraclient import SierraClient, VERSION
 
-from .options import url_option, virus_option
+from .options import load_commands, url_option, virus_option
+
+
+class VirusGroup(click.Group):
+
+    def list_commands(self, ctx: click.Context) -> List[str]:
+        if 'virus' not in ctx.obj:
+            # click >= 8.2 handles "--help" before the default of "--virus"
+            load_commands(viruses.HIV1)
+        commands: List[str] = super().list_commands(ctx)
+        return commands
 
 
 @click.group(
+    cls=VirusGroup,
     context_settings={'max_content_width': 120},
     invoke_without_command=True
 )

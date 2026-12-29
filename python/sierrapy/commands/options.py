@@ -1,9 +1,14 @@
 import os
 import re
 import click  # type: ignore
-from typing import Any, Callable, List
+from importlib import import_module
+from typing import Any, Callable, List, Tuple
 
 from .. import viruses
+
+VIRUS_COMMANDS: Tuple[str, ...] = (
+    'fasta', 'mutations', 'patterns', 'seqreads'
+)
 
 
 def url_option_callback(
@@ -32,6 +37,13 @@ def url_option(*args: Any) -> Callable:
     return func
 
 
+def load_commands(virus: viruses.Virus) -> None:
+    """Register the commands supported by the given virus"""
+    for command in VIRUS_COMMANDS:
+        if command in virus.supported_commands:
+            import_module(f'.{command}', __package__)
+
+
 def virus_option_callback(
     ctx: click.Context,
     param: click.Option,
@@ -42,29 +54,14 @@ def virus_option_callback(
         virus = ctx.obj['virus']
         return virus
     virus = getattr(viruses, value or 'HIV1')
-    if 'fasta' in virus.supported_commands:
-        from . import fasta  # noqa
-    elif ctx.command.name == 'fasta':
+    load_commands(virus)
+    if (
+        ctx.command.name in VIRUS_COMMANDS and
+        ctx.command.name not in virus.supported_commands
+    ):
         raise click.UsageError(
-            f"Command 'fasta' is not supported by --virus={value}."
-        )
-    if 'mutations' in virus.supported_commands:
-        from . import mutations  # noqa
-    elif ctx.command.name == 'mutations':
-        raise click.UsageError(
-            f"Command 'mutations' is not supported by --virus={value}."
-        )
-    if 'patterns' in virus.supported_commands:
-        from . import patterns  # noqa
-    elif ctx.command.name == 'patterns':
-        raise click.UsageError(
-            f"Command 'patterns' is not supported by --virus={value}."
-        )
-    if 'seqreads' in virus.supported_commands:
-        from . import seqreads  # noqa
-    elif ctx.command.name == 'seqreads':
-        raise click.UsageError(
-            f"Command 'seqreads' is not supported by --virus={value}."
+            f"Command '{ctx.command.name}' is not supported by "
+            f"--virus={value}."
         )
     if value is not None:
         ctx.obj['virus'] = virus

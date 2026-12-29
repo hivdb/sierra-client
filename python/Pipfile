@@ -7,18 +7,17 @@ verify_ssl = true
 sierrapy = {editable = true,path = "."}
 mypy = "*"
 twine = "*"
+setuptools = "*"
+wheel = "*"
 
 [packages]
-gql = "*"
+gql = {extras = ["requests"], version = "*"}
 graphql-core = "*"
-promise = "*"
 requests = "*"
-six = "*"
 tqdm = "*"
 click = "*"
 voluptuous = "*"
 more-itertools = "*"
-requests-toolbelt = "*"
 
 [requires]
-python_version = "3.11"
+python_version = "3.13"
