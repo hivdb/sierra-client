@@ -1,0 +1,75 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sierrapy"
+description = "A Client of HIVdb Sierra GraphQL Webservice."
+readme = "README.md"
+authors = [{ name = "Philip Tzou", email = "philiptz@stanford.edu" }]
+license = "MIT"
+requires-python = ">=3.8.1"
+dynamic = ["version"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+# Only direct dependencies, as ranges, so that sierrapy can be installed next
+# to other packages. uv.lock has the exact versions for development.
+dependencies = [
+    "click>=8.1.3,<9",
+    "gql[requests]>=4.0.0,<5",
+    "graphql-core>=3.2.3,<3.4",
+    "more-itertools>=9.1.0",
+    "requests>=2.32.4,<3",
+    "tqdm>=4.66.3,<5",
+    "voluptuous>=0.13.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/hivdb/sierra-client/tree/master/python"
+
+[project.scripts]
+sierrapy = "sierrapy.cmds:main"
+
+[dependency-groups]
+dev = ["mypy"]
+
+[tool.hatch.version]
+path = "sierrapy/sierraclient.py"
+pattern = "VERSION = '(?P<version>[^']+)'"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["sierrapy"]
+core-metadata-version = "2.4"
+
+[tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"
+
+[tool.uv]
+# Only lock for supported Python versions; older ones would pull old
+# dependencies with known vulnerabilities into uv.lock.
+environments = ["python_version >= '3.10'"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_no_return = true
+warn_unreachable = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true

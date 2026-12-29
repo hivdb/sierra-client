@@ -21,8 +21,21 @@ pip install sierrapy
 To install the latest version (unstable) from Github:
 
 ```shell
-pip install -e "git+https://github.com/hivdb/sierra-client.git#egg=sierrapy&subdirectory=python"
+pip install "sierrapy @ git+https://github.com/hivdb/sierra-client.git#subdirectory=python"
 ```
+
+### Development
+
+Development uses [uv](https://docs.astral.sh/uv/). In the folder `python`:
+
+```shell
+uv sync              # install sierrapy and the locked dependencies
+uv run sierrapy --help
+uv run mypy sierrapy
+make build           # build the packages in dist/
+```
+
+The version is defined by `VERSION` in `sierrapy/sierraclient.py`.
 
 
 Usage
