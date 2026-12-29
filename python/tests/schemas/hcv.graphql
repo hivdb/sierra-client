@@ -1,0 +1,691 @@
+schema {
+  query: Root
+}
+
+type AAReads {
+  aminoAcid: Char
+  percent: Float
+  numReads: Long
+}
+
+type AlignedGeneSequence {
+  gene: Gene
+  firstAA: Int
+  lastAA: Int
+  firstNA: Int
+  lastNA: Int
+  matchPcnt: Float
+  size: Int
+  prettyPairwise: PrettyPairwise
+  alignedNAs: String
+  alignedAAs: String
+  adjustedAlignedNAs(targetStrain: String): String
+  adjustedAlignedAAs(targetStrain: String): String
+  mutations(filterOptions: [MutationSetFilterOption], drugClass: DrugClassEnum, mutationType: MutationType, customList: [String]): [Mutation]
+  mutationCount: Int
+  unusualMutationCount: Int
+  insertionCount: Int
+  deletionCount: Int
+  stopCodonCount: Int
+  ambiguousMutationCount: Int
+  apobecMutationCount: Int
+  apobecDRMCount: Int
+  frameShifts: [FrameShift]
+  unsequencedRegions: UnsequencedRegions
+}
+
+type BoundMutationComment {
+  name: String
+  gene: Gene
+  drugClass: DrugClass
+  type: CommentType
+  text: String
+  triggeredAAs: String @deprecated(reason: "Use `boundMutation { displayAAs }` instead.")
+  boundMutation: Mutation
+  highlightText: [String]
+}
+
+type BoundMutationPrevalence {
+  boundMutation: Mutation
+  matched: [MutationPrevalenceByAA]
+  others: [MutationPrevalenceByAA]
+}
+
+type BoundSubtype {
+  name: Subtype
+  distancePcnt: Float
+  display: String
+}
+
+scalar Char
+
+enum CommentType {
+  Major
+  Accessory
+  NRTI
+  NNRTI
+  Uncertain
+  Other
+  Dosage
+}
+
+type CutoffKeyPoint {
+  mixtureRate: Float
+  minPrevalence: Float
+  isAboveMixtureRateThreshold: Boolean
+  isBelowMinPrevalenceThreshold: Boolean
+}
+
+type DescriptiveStatistics {
+  mean: Float
+  standardDeviation: Float
+  min: Float
+  max: Float
+  n: Float
+  sum: Float
+  values: [Float]
+  percentile(p: Float): Float
+}
+
+type Drug {
+  name: DrugEnum
+  displayAbbr: String
+  fullName: String
+  drugClass: DrugClass
+}
+
+type DrugClass {
+  name: DrugClassEnum
+  fullName: String
+  drugs: [Drug]
+  gene: Gene
+  drugResistMutations(filterOptions: [MutationSetFilterOption], drugClass: DrugClassEnum, mutationType: MutationType, customList: [String]): [Mutation]
+  surveilDrugResistMutations(filterOptions: [MutationSetFilterOption], drugClass: DrugClassEnum, mutationType: MutationType, customList: [String]): [Mutation]
+  rxSelectedMutations(filterOptions: [MutationSetFilterOption], drugClass: DrugClassEnum, mutationType: MutationType, customList: [String]): [Mutation]
+  mutationTypes: [MutationType]
+  hasDrugResistMutations: Boolean
+  hasSurveilDrugResistMutations: Boolean
+  hasRxSelectedMutations: Boolean
+}
+
+enum DrugClassEnum {
+  NI
+  NNI
+  PI
+  NS5A_I
+}
+
+enum DrugEnum {
+  EBR
+  GLE
+  GZR
+  LDV
+  PIB
+  SOF
+  VEL
+  VOX
+}
+
+type DrugResistanceAlgorithm {
+  text: String
+  display: String
+  family: String
+  version: String
+  strain: Strain
+  publishDate: String
+}
+
+enum EnumGene {
+  CORE
+  E1
+  E2
+  P7
+  NS2
+  NS3
+  NS4A
+  NS4B
+  NS5A_NTD
+  NS5A_CTD
+  NS5B
+}
+
+enum EnumSequenceReadsHistogramAggregatesOption {
+  Codon
+  AminoAcid
+  Position
+}
+
+type FrameShift {
+  gene: Gene
+  position: Int
+  isInsertion: Boolean
+  isDeletion: Boolean
+  size: Int
+  NAs: String
+  text: String
+}
+
+type Gene {
+  nameWithStrain: String
+  name: EnumGene
+  strain: Strain
+  refSequence: String
+  reference: String @deprecated(reason: "Use field `refSequence` instead.")
+  consensus: String @deprecated(reason: "Use field `refSequence` instead.")
+  length: Int @deprecated(reason: "Use `AASize` instead.")
+  AASize: Int
+  NASize: Int
+  drugClasses: [DrugClass]
+  mutationTypes: [MutationType]
+}
+
+type GeneMutations {
+  gene: Gene
+  mutations(filterOptions: [MutationSetFilterOption], includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B], drugClass: DrugClassEnum, mutationType: MutationType, customList: [String]): [Mutation]
+}
+
+type GeneSequenceReads {
+  gene: Gene
+  firstAA: Int
+  lastAA: Int
+  allPositionCodonReads: [PositionCodonReads]
+  internalJsonAllPositionCodonReads(mutationOnly: Boolean = false, maxProportion: Float, minProportion: Float): String
+  size: Int
+  numPositions: Int
+  readDepthStats: DescriptiveStatistics
+  alignedNAs: String
+  alignedAAs: String
+  mutations(filterOptions: [MutationSetFilterOption], drugClass: DrugClassEnum, mutationType: MutationType, customList: [String]): [Mutation]
+  mutationCount: Int
+  unusualMutationCount: Int
+  histogram(pcntLowerLimit: Float = 0.001, pcntUpperLimit: Float = 0.2, numBins: Int, binTicks: [Float] = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2], cumulative: Boolean = true, aggregatesBy: EnumSequenceReadsHistogramAggregatesOption = Position): SequenceReadsHistogram
+  unsequencedRegions: UnsequencedRegions
+}
+
+type HIVBoundSubtype {
+  display: String
+  displayWithoutDistance: String
+  subtype: HIVSubtype
+  genotype: HIVSubtype @deprecated(reason: "Use field `subtype` instead.")
+  displaySubtypes: [HIVSubtype]
+  displayGenotypes: [HIVSubtype] @deprecated(reason: "Use field `displaySubtypes` instead.")
+  firstNA: Int
+  lastNA: Int
+  distance: Float
+  distancePcnt: String
+  referenceAccession: String
+  referenceCountry: String
+  referenceYear: Int
+  discordanceList: [Int]
+}
+
+enum HIVClassificationLevel {
+  SPECIES
+  GROUP
+  SUBTYPE
+  CRF
+  SUBSUBTYPE
+}
+
+type HIVSubtype {
+  indexName: String
+  displayName: String
+  classificationLevel: HIVClassificationLevel
+}
+
+scalar Long
+
+type Mutation {
+  gene: Gene
+  reference: String
+  consensus: String @deprecated(reason: "Use field `reference` instead.")
+  position: Int
+  displayAAs: String
+  AAs: String
+  unusualAAs: String
+  displayAAChars: [String]
+  AAChars: [String]
+  triplet: String
+  insertedNAs: String
+  isInsertion: Boolean
+  isDeletion: Boolean
+  isIndel: Boolean
+  isAmbiguous: Boolean
+  isApobecMutation: Boolean
+  isApobecDRM: Boolean
+  isUnsequenced: Boolean
+  isDRM: Boolean
+  DRMDrugClass: DrugClass
+  hasStop: Boolean
+  isUnusual: Boolean
+  isSDRM: Boolean
+  SDRMDrugClass: DrugClass
+  TSMDrugClass: DrugClass
+  types: [MutationType]
+  primaryType: MutationType
+  comments: [BoundMutationComment]
+  text: String
+  shortText: String
+  totalReads: Long
+  allAAReads: [AAReads]
+}
+
+type MutationPrevalence {
+  AA: String
+  subtype: MutationPrevalenceSubtype
+  totalNaive: Int
+  frequencyNaive: Int
+  percentageNaive: Float
+  totalTreated: Int
+  frequencyTreated: Int
+  percentageTreated: Float
+}
+
+type MutationPrevalenceByAA {
+  AA: String
+  subtypes: [MutationPrevalence]
+}
+
+type MutationPrevalenceSubtype {
+  name: String
+  stats(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [MutationPrevalenceSubtypeStat]
+}
+
+type MutationPrevalenceSubtypeStat {
+  gene: Gene
+  totalNaive: Int
+  totalTreated: Int
+}
+
+enum MutationSetFilterOption {
+  APOBEC
+  APOBEC_DRM
+  DRM
+  DRP
+  notDRM
+  SEQUENCED_ONLY
+  PI_DRM @deprecated(reason: "Use combination of `drugClass=PI` and `filterOptions=DRM` instead.")
+  NRTI_DRM @deprecated(reason: "Use combination of `drugClass=NRTI` and `filterOptions=DRM` instead.")
+  NNRTI_DRM @deprecated(reason: "Use combination of `drugClass=NNRTI` and `filterOptions=DRM` instead.")
+  INSTI_DRM @deprecated(reason: "Use combination of `drugClass=INSTI` and `filterOptions=DRM` instead.")
+  SDRM
+  notSDRM
+  PI_SDRM @deprecated(reason: "Use combination of `drugClass=PI` and `filterOptions=SDRM` instead.")
+  NRTI_SDRM @deprecated(reason: "Use combination of `drugClass=NRTI` and `filterOptions=SDRM` instead.")
+  NNRTI_SDRM @deprecated(reason: "Use combination of `drugClass=NNRTI` and `filterOptions=SDRM` instead.")
+  INSTI_SDRM @deprecated(reason: "Use combination of `drugClass=INSTI` and `filterOptions=SDRM` instead.")
+  TSM
+  notTSM
+  PI_TSM @deprecated(reason: "Use combination of `drugClass=PI` and `filterOptions=TSM` instead.")
+  NRTI_TSM @deprecated(reason: "Use combination of `drugClass=NRTI` and `filterOptions=TSM` instead.")
+  NNRTI_TSM @deprecated(reason: "Use combination of `drugClass=NNRTI` and `filterOptions=TSM` instead.")
+  INSTI_TSM @deprecated(reason: "Use combination of `drugClass=INSTI` and `filterOptions=TSM` instead.")
+  GENE_PR
+  GENE_RT
+  GENE_IN
+  TYPE_MAJOR
+  TYPE_ACCESSORY
+  TYPE_NRTI
+  TYPE_NNRTI
+  TYPE_OTHER
+  INSERTION
+  DELETION
+  UNUSUAL
+  AMBIGUOUS
+  STOPCODON
+  CUSTOMLIST
+}
+
+enum MutationType {
+  Major
+  Accessory
+  Uncertain
+  Other
+}
+
+type MutationsAnalysis {
+  name: String
+  validationResults(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [ValidationResult]
+  allGeneMutations(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [GeneMutations]
+  mutationPrevalences(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [BoundMutationPrevalence]
+}
+
+type OneCodonReads {
+  codon: String
+  reads: Long
+  refAminoAcid: String
+  aminoAcid: String
+  proportion: Float
+  codonPercent: Float
+  aaPercent: Float
+  isReference: Boolean
+  isDRM: Boolean
+  isUnusual: Boolean
+  isApobecMutation: Boolean
+  isApobecDRM: Boolean
+}
+
+type OneCodonReadsCoverage {
+  gene: Gene
+  position: Long
+  totalReads: Long
+  isTrimmed: Boolean
+}
+
+input OneCodonReadsInput {
+  codon: String
+  reads: Long
+}
+
+type PositionCodonReads {
+  gene: Gene
+  position: Int
+  totalReads: Long
+  codonReads(mutationOnly: Boolean = false, maxProportion: Float, minProportion: Float): [OneCodonReads]
+}
+
+input PositionCodonReadsInput {
+  gene: EnumGene
+  position: Int
+  totalReads: Long = -1
+  allCodonReads: [OneCodonReadsInput]
+}
+
+type PrettyPairwise {
+  positionLine: [String]
+  refAALine: [String]
+  alignedNAsLine: [String]
+  mutationLine: [String]
+}
+
+type Root {
+  currentVersion: DrugResistanceAlgorithm
+  currentProgramVersion: SierraVersion
+  sequenceAnalysis(sequences: [UnalignedSequenceInput]): [SequenceAnalysis]
+  sequenceReadsAnalysis(sequenceReads: [SequenceReadsInput]): [SequenceReadsAnalysis]
+  mutationsAnalysis(mutations: [String]): MutationsAnalysis
+  patternAnalysis(patterns: [[String]], patternNames: [String]): [MutationsAnalysis]
+  genes(names: [EnumGene]): [Gene]
+  mutationPrevalenceSubtypes: [MutationPrevalenceSubtype]
+  viewer: Viewer @deprecated(reason: "Use `Root` directly.")
+}
+
+type SequenceAnalysis {
+  inputSequence: UnalignedSequenceOutput
+  strain: Strain
+  isReverseComplement: Boolean
+  availableGenes: [Gene]
+  validationResults(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [ValidationResult]
+  alignedGeneSequences(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [AlignedGeneSequence]
+  subtypesV2(first: Int = 2): [HIVBoundSubtype]
+  bestMatchingSubtype: HIVBoundSubtype
+  genotypes(first: Int = 2): [HIVBoundSubtype] @deprecated(reason: "Use field `subtypesV2` instead.")
+  bestMatchingGenotype: HIVBoundSubtype @deprecated(reason: "Use field `bestMatchingSubtype` instead.")
+  mixturePcnt: Float @deprecated(reason: "Use field `mixtureRate` * 100 instead.")
+  mixtureRate: Float
+  mutations(filterOptions: [MutationSetFilterOption], includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B], drugClass: DrugClassEnum, mutationType: MutationType, customList: [String]): [Mutation]
+  mutationCount: Int
+  unusualMutationCount: Int
+  insertionCount: Int
+  deletionCount: Int
+  stopCodonCount: Int
+  ambiguousMutationCount: Int
+  apobecMutationCount: Int
+  apobecDRMCount: Int
+  frameShiftCount: Int
+  frameShifts(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [FrameShift]
+  mutationPrevalences(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [BoundMutationPrevalence]
+  subtypes(first: Int = 2): [BoundSubtype] @deprecated(reason: "Use field `subtypesV2` instead.")
+  subtypeText: String @deprecated(reason: "Use field `bestMatchingSubtype { display }` instead.")
+}
+
+type SequenceReadsAnalysis {
+  name: String
+  strain: Strain
+  cutoffSuggestionLooserLimit: Float
+  cutoffSuggestionStricterLimit: Float
+  validationResults(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [ValidationResult]
+  actualMinPrevalence: Float
+  minPrevalence: Float
+  minCodonReads: Long
+  minPositionReads: Long
+  availableGenes: [Gene]
+  allGeneSequenceReads(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [GeneSequenceReads]
+  subtypes(first: Int = 2): [HIVBoundSubtype]
+  bestMatchingSubtype: HIVBoundSubtype
+  maxMixtureRate: Float
+  mixtureRate: Float
+  mutations(filterOptions: [MutationSetFilterOption], includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B], drugClass: DrugClassEnum, mutationType: MutationType, customList: [String]): [Mutation]
+  mutationCount: Int
+  unusualMutationCount: Int
+  histogram(pcntLowerLimit: Float = 0.001, pcntUpperLimit: Float = 0.2, numBins: Int, binTicks: [Float] = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2], cumulative: Boolean = true, aggregatesBy: EnumSequenceReadsHistogramAggregatesOption = Position): SequenceReadsHistogram
+  histogramByCodonReads(codonReadsCutoffs: [Long] = [16, 32, 64, 128, 256, 512, 1024, 2048], aggregatesBy: EnumSequenceReadsHistogramAggregatesOption = Position): SequenceReadsHistogramByCodonReads
+  readDepthStats: DescriptiveStatistics
+  readDepthStatsDRP: DescriptiveStatistics
+  codonReadsCoverage(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [OneCodonReadsCoverage]
+  internalJsonCodonReadsCoverage(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): String
+  cutoffKeyPoints: [CutoffKeyPoint]
+  assembledConsensus: String
+  assembledUnambiguousConsensus: String
+  mutationPrevalences(includeGenes: [EnumGene] = [CORE, E1, E2, P7, NS2, NS3, NS4A, NS4B, NS5A_NTD, NS5A_CTD, NS5B]): [BoundMutationPrevalence]
+}
+
+type SequenceReadsHistogram {
+  usualSites: [SequenceReadsHistogramBin]
+  usualSitesBy(treatment: String = "all", subtype: String = "all"): [SequenceReadsHistogramBin]
+  drmSites: [SequenceReadsHistogramBin]
+  unusualSites: [SequenceReadsHistogramBin]
+  unusualApobecSites: [SequenceReadsHistogramBin]
+  unusualNonApobecSites: [SequenceReadsHistogramBin]
+  apobecSites: [SequenceReadsHistogramBin]
+  apobecDrmSites: [SequenceReadsHistogramBin]
+  stopCodonSites: [SequenceReadsHistogramBin]
+  numPositions: Int
+}
+
+type SequenceReadsHistogramBin {
+  percentStart: Float
+  percentStop: Float
+  count: Int
+}
+
+type SequenceReadsHistogramByCodonReads {
+  usualSites: [SequenceReadsHistogramByCodonReadsBin]
+  drmSites: [SequenceReadsHistogramByCodonReadsBin]
+  unusualSites: [SequenceReadsHistogramByCodonReadsBin]
+  unusualApobecSites: [SequenceReadsHistogramByCodonReadsBin]
+  unusualNonApobecSites: [SequenceReadsHistogramByCodonReadsBin]
+  apobecSites: [SequenceReadsHistogramByCodonReadsBin]
+  apobecDrmSites: [SequenceReadsHistogramByCodonReadsBin]
+  stopCodonSites: [SequenceReadsHistogramByCodonReadsBin]
+  numPositions: Int
+}
+
+type SequenceReadsHistogramByCodonReadsBin {
+  cutoff: Long
+  count: Int
+}
+
+input SequenceReadsInput {
+  name: String
+  strain: StrainEnum
+  allReads: [PositionCodonReadsInput]
+  untranslatedRegions: [UntranslatedRegionInput]
+  maxMixtureRate: Float = 1.0
+  minPrevalence: Float = 0.0
+  minCodonReads: Long = 1
+  minPositionReads: Long = 1
+}
+
+type SierraVersion {
+  text: String
+  publishDate: String
+}
+
+type Strain {
+  name: String
+  display: String
+}
+
+enum StrainEnum {
+  HCV1
+  HCV2
+  HCV3
+  HCV4
+  HCV5
+  HCV6
+  HCV7
+  HCV8
+}
+
+enum Subtype {
+  Genotype1a
+  Genotype1b
+  Genotype1c
+  Genotype1d
+  Genotype1e
+  Genotype1g
+  Genotype1h
+  Genotype1i
+  Genotype1j
+  Genotype1k
+  Genotype1l
+  Genotype1m
+  Genotype1n
+  Genotype1o
+  Genotype2a
+  Genotype2b
+  Genotype2c
+  Genotype2d
+  Genotype2e
+  Genotype2f
+  Genotype2i
+  Genotype2j
+  Genotype2k
+  Genotype2l
+  Genotype2m
+  Genotype2q
+  Genotype2r
+  Genotype2t
+  Genotype2u
+  Genotype2v
+  Genotype3a
+  Genotype3b
+  Genotype3d
+  Genotype3e
+  Genotype3g
+  Genotype3h
+  Genotype3i
+  Genotype3k
+  Genotype4a
+  Genotype4b
+  Genotype4c
+  Genotype4d
+  Genotype4f
+  Genotype4g
+  Genotype4k
+  Genotype4l
+  Genotype4m
+  Genotype4n
+  Genotype4o
+  Genotype4p
+  Genotype4q
+  Genotype4r
+  Genotype4s
+  Genotype4t
+  Genotype4v
+  Genotype4w3
+  Genotype5a
+  Genotype6a
+  Genotype6b
+  Genotype6c
+  Genotype6d
+  Genotype6e
+  Genotype6f
+  Genotype6g
+  Genotype6h
+  Genotype6i
+  Genotype6j
+  Genotype6k
+  Genotype6l
+  Genotype6m
+  Genotype6n
+  Genotype6o
+  Genotype6p
+  Genotype6q
+  Genotype6r
+  Genotype6s
+  Genotype6t
+  Genotype6u
+  Genotype6v
+  Genotype6w
+  Genotype6xa5
+  Genotype6xb
+  Genotype6xc
+  Genotype6xd
+  Genotype6xe
+  Genotype6xf
+  Genotype6xg
+  Genotype6xh
+  Genotype6xi
+  Genotype6xj
+  Genotype7a
+  Genotype7b
+  Genotype8a
+  UNK
+}
+
+input UnalignedSequenceInput {
+  header: String
+  sequence: String
+}
+
+type UnalignedSequenceOutput {
+  header: String
+  sequence: String
+  MD5: String
+  SHA512: String
+}
+
+type UnsequencedRegion {
+  posStart: Long
+  posEnd: Long
+  size: Long
+}
+
+type UnsequencedRegions {
+  gene: Gene
+  regions: [UnsequencedRegion]
+  size: Long
+}
+
+input UntranslatedRegionInput {
+  name: String
+  refStart: Long
+  refEnd: Long
+  consensus: String
+}
+
+enum ValidationLevel {
+  OK
+  NOTE
+  WARNING
+  SEVERE_WARNING
+  CRITICAL
+}
+
+type ValidationResult {
+  level: ValidationLevel
+  message: String
+}
+
+type Viewer {
+  currentVersion: DrugResistanceAlgorithm
+  currentProgramVersion: SierraVersion
+  sequenceAnalysis(sequences: [UnalignedSequenceInput]): [SequenceAnalysis]
+  sequenceReadsAnalysis(sequenceReads: [SequenceReadsInput]): [SequenceReadsAnalysis]
+  mutationsAnalysis(mutations: [String]): MutationsAnalysis
+  patternAnalysis(patterns: [[String]], patternNames: [String]): [MutationsAnalysis]
+  genes(names: [EnumGene]): [Gene]
+  mutationPrevalenceSubtypes: [MutationPrevalenceSubtype]
+}

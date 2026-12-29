@@ -32,6 +32,7 @@ Development uses [uv](https://docs.astral.sh/uv/). In the folder `python`:
 uv sync              # install sierrapy and the locked dependencies
 uv run sierrapy --help
 uv run mypy sierrapy
+uv run pytest --cov  # run the tests, which need no network
 make build           # build the packages in dist/
 ```
 

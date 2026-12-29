@@ -73,7 +73,7 @@ HIV1 = Virus(
         },
         {
             'name': 'nef',
-            'synonym_pattern': re.compile(r'^\s*(env|gp0?9)\s*$', re.I)
+            'synonym_pattern': re.compile(r'^\s*(nef|gp0?9)\s*$', re.I)
         }
     ],
 

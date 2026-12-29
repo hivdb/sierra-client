@@ -1,6 +1,7 @@
 import os
 import re
 import click  # type: ignore
+from click.core import ParameterSource
 from importlib import import_module
 from typing import Any, Callable, List, Tuple
 
@@ -50,7 +51,10 @@ def virus_option_callback(
     value: str
 ) -> viruses.Virus:
     virus: viruses.Virus
-    if 'virus' in ctx.obj:
+    is_default: bool = ctx.get_parameter_source('virus') in (
+        ParameterSource.DEFAULT, ParameterSource.DEFAULT_MAP)
+    if is_default and 'virus' in ctx.obj:
+        # given before the command
         virus = ctx.obj['virus']
         return virus
     virus = getattr(viruses, value or 'HIV1')
@@ -63,7 +67,7 @@ def virus_option_callback(
             f"Command '{ctx.command.name}' is not supported by "
             f"--virus={value}."
         )
-    if value is not None:
+    if not is_default:
         ctx.obj['virus'] = virus
     return virus
 
