@@ -36,4 +36,6 @@ jobs:
           uv pip install --resolution ${{ matrix.resolution }} -e .
           uv pip install pytest pytest-cov
       - name: Test
-        run: uv run --no-sync pytest --cov
+        # the coverage is measured once; the last version of coverage for
+        # Python 3.8 fails with the tests that start sierrapy as a process
+        run: uv run --no-sync pytest ${{ matrix.python == '3.14' && '--cov' || '' }}
