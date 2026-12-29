@@ -52,6 +52,6 @@ HIV2 = Virus(
     ],
 
     default_queries={
-        'fasta': fragments.HIV1_SEQUENCE_ANALYSIS_DEFAULT
+        'fasta': fragments.HIV2_SEQUENCE_ANALYSIS_DEFAULT
     }
 )

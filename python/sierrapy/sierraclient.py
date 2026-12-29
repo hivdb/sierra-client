@@ -15,15 +15,19 @@ from typing import (
 from more_itertools import chunked
 
 from tqdm import tqdm  # type: ignore
-from gql import gql, Client
+from gql import gql, Client, GraphQLRequest
+from gql.transport.exceptions import TransportConnectionFailed
 from gql.transport.requests import RequestsHTTPTransport
-from requests.exceptions import HTTPError  # type: ignore
+from requests.exceptions import (  # type: ignore
+    HTTPError,
+    RequestException
+)
 from graphql.language.ast import DocumentNode as gqlDocument
 
 from .common_types import Sequence, SeqReads, ServerVer
 
 
-VERSION = '0.4.3'
+VERSION = '0.5.0'
 DEFAULT_URL = 'https://hivdb.stanford.edu/graphql'
 
 
@@ -57,18 +61,25 @@ class SierraClient:
             }
             self._client = Client(
                 transport=transport,
-                fetch_schema_from_transport=True)
+                fetch_schema_from_transport=True,
+                # Not every Sierra server knows this introspection argument
+                introspection_args={'input_value_deprecation': False})
         return self._client
 
     def execute(
         self,
-        document: gqlDocument,
+        document: Union[gqlDocument, GraphQLRequest],
         variable_values: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         try:
             result: Dict[str, Any] = self.client.execute(
-                document, variable_values=variable_values)
+                GraphQLRequest(document, variable_values=variable_values))
             return result
+        except TransportConnectionFailed as e:
+            # gql 4 wraps the exceptions of requests, raise the original one
+            if isinstance(e.__cause__, RequestException):
+                raise e.__cause__
+            raise
         except HTTPError as e:
             print(e.response.text)
             errors = [
@@ -82,6 +93,10 @@ class SierraClient:
                 json.dumps(errors, indent=4))
 
     def get_introspection(self) -> Dict[str, Any]:
+        if self.client.introspection is None:
+            # the schema is fetched when the client connects
+            with self.client:
+                pass
         result: Dict[str, Any] = self.client.introspection
         return result
 
@@ -112,7 +127,9 @@ class SierraClient:
         query: str,
         **kw: Any
     ) -> List[Dict[str, Any]]:
-        enable_hivalg: bool = 'algorithms' in kw or 'customAlgorithms' in kw
+        if 'customAlgorithms' in kw:
+            kw.setdefault('custom_algorithms', kw['customAlgorithms'])
+        enable_hivalg: bool = 'algorithms' in kw or 'custom_algorithms' in kw
         extraparams: str = ''
         if enable_hivalg:
             extraparams = ('$algorithms:[ASIAlgorithm] '
@@ -180,7 +197,8 @@ class SierraClient:
             pbar = tqdm()
         for partial in chunked(sequences, step):
             yield from self._sequence_analysis(partial, query)
-            pbar and pbar.update(len(partial))
+            if pbar is not None:
+                pbar.update(len(partial))
 
     def iter_pattern_analysis(
         self,
@@ -199,7 +217,8 @@ class SierraClient:
             yield from self._pattern_analysis(
                 pats, pat_names, query, **kw
             )
-            pbar and pbar.update(step)
+            if pbar is not None:
+                pbar.update(step)
 
     def iter_sequence_reads_analysis(
         self,
@@ -207,7 +226,7 @@ class SierraClient:
         query: str,
         step: int = 20
     ) -> Generator[Dict[str, Any], None, None]:
-        pbar: Optional[tqdm]
+        pbar: Optional[tqdm] = None
         if self._progress:
             pbar = tqdm(total=len(sequence_reads))
         while sequence_reads:
@@ -215,7 +234,8 @@ class SierraClient:
                 sequence_reads[:step], query
             )
             sequence_reads = sequence_reads[step:]
-            pbar and pbar.update(step)
+            if pbar is not None:
+                pbar.update(step)
 
     def sequence_analysis(
         self,

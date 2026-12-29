@@ -1,8 +1,8 @@
-requirements.txt: Pipfile Pipfile.lock
-	@pipenv lock --requirements > requirements.txt
+build:
+	@rm -rf dist
+	@uv build
 
-release:
-	@pipenv run python setup.py sdist bdist_wheel
-	@pipenv run twine upload dist/*
+release: build
+	@uvx twine upload dist/*
 
-.PHONY: release
+.PHONY: build release

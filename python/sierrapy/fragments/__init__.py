@@ -1,4 +1,5 @@
 import os
+from typing import List
 
 HIV1_MUTATIONS_ANALYSIS_DEFAULT: str
 HIV1_SEQUENCE_ANALYSIS_DEFAULT: str
@@ -10,15 +11,24 @@ SARS2_SEQUENCE_READS_ANALYSIS_DEFAULT: str
 HCV_SEQUENCE_ANALYSIS_DEFAULT: str
 HBV_SEQUENCE_ANALYSIS_DEFAULT: str
 
-__all__ = []
+__all__: List[str] = [
+    'HIV1_MUTATIONS_ANALYSIS_DEFAULT',
+    'HIV1_SEQUENCE_ANALYSIS_DEFAULT',
+    'HIV1_SEQUENCE_READS_ANALYSIS_DEFAULT',
+    'HIV2_SEQUENCE_ANALYSIS_DEFAULT',
+    'SARS2_MUTATIONS_ANALYSIS_DEFAULT',
+    'SARS2_SEQUENCE_ANALYSIS_DEFAULT',
+    'SARS2_SEQUENCE_READS_ANALYSIS_DEFAULT',
+    'HCV_SEQUENCE_ANALYSIS_DEFAULT',
+    'HBV_SEQUENCE_ANALYSIS_DEFAULT',
+]
 
 _globals = globals()
 dirpath = os.path.dirname(__file__)
 
-for name in _globals['__annotations__']:
+for name in __all__:
     path = name.lower()
     with open(
         os.path.join(dirpath, os.path.extsep.join([path, 'gql']))
     ) as fp:
         _globals[name] = fp.read()
-        __all__.append(name)

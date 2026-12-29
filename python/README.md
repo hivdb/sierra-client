@@ -21,8 +21,22 @@ pip install sierrapy
 To install the latest version (unstable) from Github:
 
 ```shell
-pip install -e "git+https://github.com/hivdb/sierra-client.git#egg=sierrapy&subdirectory=python"
+pip install "sierrapy @ git+https://github.com/hivdb/sierra-client.git#subdirectory=python"
 ```
+
+### Development
+
+Development uses [uv](https://docs.astral.sh/uv/). In the folder `python`:
+
+```shell
+uv sync              # install sierrapy and the locked dependencies
+uv run sierrapy --help
+uv run mypy sierrapy
+uv run pytest --cov  # run the tests, which need no network
+make build           # build the packages in dist/
+```
+
+The version is defined by `VERSION` in `sierrapy/sierraclient.py`.
 
 
 Usage
@@ -102,7 +116,9 @@ GraphQL service, please visit [hivdb.stanford.edu/page/graphiql][graphiql].
 #### Sharding
 
 By default, SierraPy stores the results of every 100 sequences in a single JSON
-file to prevent memory exhaustion. You can override this behavior by passing the
+file to prevent memory exhaustion. For example, `-o output.json` creates the
+files `output.0.json`, `output.1.json` and so on. Without `-o`, all results are
+printed to the console as one list. You can override this behavior by passing the
 `--sharding` parameter to the command. It is safe to increase the `--sharding`
 value to 200 or even 500. However, as the value increases, the JSON file will
 become increasingly difficult to read or write with most popular JSON parsers:
